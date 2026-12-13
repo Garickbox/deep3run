@@ -1,69 +1,46 @@
-# Deep3Run — план портирования фич Aether
+# Deep3Run — план портирования фич deep2run в Aether-базу
 
-**Стратегия (выбрана владельцем проекта):** база — `deep2run`, фичи
-постепенно переносятся из [Aether](https://github.com/aether-aiagent/aether)
-(MIT, Copyright (c) 2026 Sanuu7; см. [NOTICE.md](NOTICE.md)).
-Прямой `git merge` двух репозиториев не делается: у проектов разные
-`applicationId`, сборочные версии и конкурирующие реализации одних и тех же
-подсистем. Каждая фича переносится отдельным коммитом с тестом.
+**База:** Aether (MIT, Copyright (c) 2026 Sanuu7 — см. NOTICE.md).
+**Донор фич:** deep2run (Garickbox). До смены базы deep3run успел побыть
+каркасом на deep2run с первым портом `SecretRedactor` из Aether; в Aether
+SecretRedactor есть родной, поэтому тот порт не переносится.
 
-## Соотношение проектов на момент старта
+## Сделано при смене базы
 
-| | deep2run (база deep3run) | Aether (источник фич) |
-|---|---|---|
-| Размер | 93 Kotlin-файла, ~12,9 тыс. строк, один модуль `:app` | 765 Kotlin-файлов в `app/src/main`, ~12 МБ Kotlin + ~11 МБ JS |
-| Сборка | AGP 8.7.3, Kotlin 1.9.24, `compileSdk/targetSdk 34` | Version catalog, KSP, Room, Navigation; `compileSdk 37`; опциональный NDK 27.2 + CMake |
-| Хранилище | JSON-файлы и SharedPreferences | Room + DataStore |
-| Шелл | Внешний Termux (`RUN_COMMAND`) | Встроенный Linux (proot/ALPINE), Shizuku/Wireless ADB, root |
-| Лицензия | Не была указана (данный репозиторий — MIT) | MIT |
+- [x] Дерево deep3run заменено на Aether (коммит поверх истории, без force)
+- [x] Ребрендинг: `applicationId = "com.garickbox.deep3run"`, `app_name = Deep3Run`,
+      схема `deep3run://` рядом с `aether://`, апдейт-чекер → `Garickbox/deep3run`,
+      scratch-пути ShellPolicy дополнены новым пакетом
+- [x] CI: один воркфлоу `build.yml` (JDK 21, NDK 27.2, glslc,
+      `testDebugUnitTest` + `assembleRelease -PfastApk`, релиз `build-N`)
+- [x] Старые Aether-воркфлоу (nightly, install-repair, gpu-runtime и др.) убраны
 
-## Матрица подсистем Aether → deep3run
+## Очередь портирования фич deep2run
 
-Статусы: ✅ сделано · 🔜 следующий срез · 📋 позже · ⏭ своя реализация уже есть
+| # | Фича deep2run | Что брать | Куда в Aether | Примечание |
+|---|---|---|---|---|
+| 1 | Генератор ГОСТ `.docx` | `docx/` (3 файла) + `DocxEngine.kt`: OOXML ZIP, SVG, HTML-превью | Инструмент агента / действие с файлом | Самая уникальная фича, в Aether аналога нет |
+| 2 | OCR Tesseract рус/eng + кэш | `attach/OcrEngine.kt`, `OcrCache.kt`, traineddata | Распознавание изображений рядом с ML Kit | В Aether есть ML Kit; добавляем Tesseract + sha-кэш |
+| 3 | SAF-патчи с diff + бэкап/откат | `fs/ProjectFsSafIo.kt`, контроллер подтверждений | Файловые инструменты Aether | У Aether свои diff; переносим семантику бэкапа и отката в один тап |
+| 4 | Импорт скиллов `.deepapk/.deep2run/.deep3run` | `SkillPackage.kt` (форматы v1 всех трёх) | Скиллы Aether | Адаптер импорта в формат скиллов Aether |
+| 5 | GitHub Scout + CI из приложения | `scout/`, `ci/CiPipeline*` | GitHub-инструменты Aether | Предложения-разведчики поверх готового GitHub-стека |
+| 6 | Пул воркеров + сжатие больших логов | `worker/WorkerKeyPool.kt`, summarize в job_output | Ротация ключей/субагенты Aether | Сравнить с `RotatingKeyProvider`, перенести компрессию |
+| 7 | Пресеты и автообучение `<skill_save>` | `PresetStore.kt` | Память/скиллы Aether | Сравнить с ProjectMemory |
+| 8 | Локальный API-сервер | `api/` (LocalAppApi*) | Плагин | Уникальная фича, низший приоритет |
+| 9 | Termux RUN_COMMAND bridge | `TermuxBridge.kt`, `termux/` | Шелл Aether уже есть | Только как fallback, если встроенное Linux-окружение не поднялось |
+| 10 | Мигратор данных DeepApk/deep2run | `migration/DeepApkMigrator.kt` | Room-БД Aether | Отдельный срез в конце |
 
-| Подсистема Aether | Что это | Статус и план |
-|---|---|---|
-| `tools/SecretRedactor` | Маскировка ключей/токенов в выводе инструментов | ✅ Портирован и подключён: вывод Termux (`TermuxStorageAndLog.readLogSmart`) и `<job_output>` перед моделью |
-| `llm/FallbackPolicy`, `llm/FallbackProvider` | Цепочки запасных моделей/провайдеров при ошибках | 🔜 Адаптировать к `DeepSeekApi`/`ModelCatalog`: при 429/5xx/сетевой ошибке — следующая модель из списка |
-| `repomap` | Компактная карта репозитория в контекст | 🔜 Свой вариант поверх SAF `tree`/`grep`: файлы, символы, импорты |
-| `tools/mcp` (stdio) | MCP-серверы по stdio | 📋 В deep3run есть только HTTP MCP (`McpHttpClient`); stdio — через Termux (node) |
-| `browser` | Агентский браузер на WebView | 📋 Нужна зависимость WebKit; UI и инструменты — с нуля |
-| `plugins`, `skills` (JS) | JS-плагины из git/npm, JavaScriptEngine | 📋 В deep3run скиллы — статические `.deep3run`-пакеты; рантайм плагинов позже |
-| `data/env/adb`, `terminal` | Shizuku, Wireless ADB pairing, root (libsu) | 📋 Крупный срез: зависимости (libsu, JSch, BouncyCastle, Conscrypt), свой протокол pairing |
-| `agent` | Оркестратор, субагенты, компактор истории | ⏭ В deep3run есть `harness/` (оркестратор, `ContextCompactor`, цели/планы) — сравнивать качество и точечно улучшать, не заменять |
-| `data/db` (Room) | БД чатов/проектов | ⏭ Свои JSON-сторы работают; Room — только при миграции данных отдельным проектом |
-| `local` (GGUF, `local_gpu`) | Локальные модели на устройстве | 📋 Динамический модуль + NDK; вне ближайших срезов |
-| `ui/files`, редактор | Файловый менеджер, редактор с подсветкой, поиск/замена | 📋 Улучшать существующие диалоги проекта поверх SAF |
-| `chatgpt`, `github` (OAuth) | Аккаунт провайдеров, GitHub через OAuth | 📋 В deep3run GitHub работает по ручному токену (Scout/CI) |
-| `automation`, `reminders`, `telegram`, `assistant`, `caveman` | Расписания, напоминания, Telegram, ассистент, стиль ответов | 📋 Отдельные модули по мере интереса владельца |
-| `workspace/ProjectMemory` | Память проекта с триггерами | 📋 Адаптировать под существующие `PresetStore`/`GoalAndPlanStore` |
+## Известные долги ребрендинга
 
-## Совместимость, сохранённая при ребрендинге в deep3run
-
-Сознательно **не переименованы** (иначе сломаются старые данные/форматы):
-
-- внутренний пакет `com.garickbox.deepapk` (namespace) — меняется только `applicationId` на `com.garickbox.deep3run`;
-- имена SharedPreferences `deep2run_*`, формат бэкапа `deep2run-backup-v1`, имя файла `*.deep2run.json`;
-- чтение скиллов всех форматов: `deepapk-skill-v1`, `deep2run-skill-v1`, `deep3run-skill-v1` и расширений `.deepapk` / `.deep2run` / `.deep3run` (экспорт теперь пишет `.deep3run` + `deep3run-skill-v1`);
-- диплинки `deep2run://ask` наряду с `deep3run://ask`;
-- папка Termux по умолчанию `~/deep2run` (реальная папка владельца);
-- имена секретов CI `DEEP2RUN_*` (переименовать после пересоздания секретов в новом репозитории);
-- лог-теги `deep2run` (косметика).
-
-⚠️ Из-за смены `applicationId` deep3run ставится рядом с deep2run как новое
-приложение; чаты и настройки автоматически не переносятся — мигратор данных
-между приложениями это отдельный будущий срез.
-
-## GitHub: что нужно для публикации
-
-1. Подключить GitHub-токен в настройках Aether (Settings → GitHub) —
-   без него пуш в `Garickbox/deep3run` недоступен.
-2. Создать репозиторий `Garickbox/deep3run` (публичный, пустой, без README).
-3. Залить эту папку первым коммитом; CI (`.github/workflows/build.yml`)
-   сам соберёт релизный APK и опубликует релиз `build-N`.
-4. В секреты нового репозитория добавить прежние `DEEP2RUN_KEYSTORE_B64`,
-   `DEEP2RUN_KEYSTORE_PASS`, `DEEP2RUN_KEY_ALIAS`, `DEEP2RUN_KEY_PASS`
-   (алиас ключа в старом keystore — `deep2run`: указать его именно в секрете,
-   либо не задавать алиас и тогда CI применит `deep3run` только к новому ключу).
-5. `tessdata` для OCR CI докачивает с `Garickbox/DeepApk` — этот URL в
-   workflow оставлен намеренно.
+- Внутренний пакет `com.aether.app` сохранён (см. NOTICE.md) — переименование
+  пакета это отдельный большой рефактор с риском для Shizuku/путей.
+- Часть пользовательских строк в локалях и уведомлениях всё ещё про «Aether».
+- Иконка лаунчера — оригинальная Aether; своя иконка Deep3Run позже.
+- In-app апдейт-чекер смотрит релизы этого репозитория, но теги `build-N`
+  не парсятся как версии — нужна схема тегов вида `vX.Y.Z` (отдельный срез).
+- Подпись релиза: секрет `DEEP3RUN_DEBUG_KEYSTORE_B64` (debug.keystore).
+  Без него CI подписывает временным ключом раннера — обновления между
+  сборками не встанут. Свой release-keystore deep2run сюда не подходит:
+  Aether подписывает release debug-конфигом (`androiddebugkey`).
+- Публикация GPU-runtime пакетов локальных моделей (отдельный upstream-репозиторий)
+  в CI не настроена; локальные GGUF-модели могут требовать ручной настройки runtime.

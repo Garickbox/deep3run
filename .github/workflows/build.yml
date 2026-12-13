@@ -1,151 +1,87 @@
 name: Build deep3run APK
 
+# Deep3Run (Aether-based): tests + release APK on every push to main,
+# published as a GitHub Release named build-<run_number>.
+# Adapted from upstream Aether's ci.yml / install-repair.yml:
+# JDK 21, pinned NDK 27.2, glslc, -PfastApk (no R8), debug-key signing.
+
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
+          java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
 
-      - name: Ensure OCR traineddata assets
-        run: |
-          mkdir -p app/src/main/assets/tessdata
-          for lang in eng rus; do
-            DEST="app/src/main/assets/tessdata/${lang}.traineddata"
-            if [ ! -f "$DEST" ] || [ "$(stat -c%s "$DEST")" -lt 100000 ]; then
-              curl -fsSL --retry 3 "https://raw.githubusercontent.com/Garickbox/DeepApk/main/app/src/main/assets/tessdata/${lang}.traineddata" -o "$DEST"
-            fi
-          done
+      - name: Install pinned NDK
+        run: "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager --install 'ndk;27.2.12479018'"
 
-      - name: Prepare Release Keystore
+      - name: Install Vulkan shader compiler
+        run: command -v glslc >/dev/null || (sudo apt-get update && sudo apt-get install -y glslc)
+
+      - name: Restore signing key when configured
         env:
-          SECRET_KS_B64: ${{ secrets.DEEP2RUN_KEYSTORE_B64 }}
-          SECRET_KS_PASS: ${{ secrets.DEEP2RUN_KEYSTORE_PASS }}
-          SECRET_KEY_ALIAS: ${{ secrets.DEEP2RUN_KEY_ALIAS }}
-          SECRET_KEY_PASS: ${{ secrets.DEEP2RUN_KEY_PASS }}
+          KEYSTORE_B64: ${{ secrets.DEEP3RUN_DEBUG_KEYSTORE_B64 }}
         run: |
-          set -e
-          KS_FILE="${RUNNER_TEMP}/deep3run-release.p12"
-          if [ -n "$SECRET_KS_B64" ] && [ -n "$SECRET_KS_PASS" ]; then
-            echo "Using persistent deep3run release keystore from GitHub Secrets"
-            printf '%s' "$SECRET_KS_B64" | base64 -d > "$KS_FILE"
-            echo "DEEP2RUN_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEYSTORE_PASS=$SECRET_KS_PASS" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEY_ALIAS=${SECRET_KEY_ALIAS:-deep3run}" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEY_PASS=${SECRET_KEY_PASS:-$SECRET_KS_PASS}" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_B64" ]; then
+            umask 077
+            mkdir -p signing-keys
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > signing-keys/debug.keystore
+            echo "Using persistent deep3run debug keystore from GitHub Secrets"
           else
-            echo "Generating new CI release keystore for deep3run"
-            CI_PASS="deep3run-release-key-v2"
-            keytool -genkeypair -v \
-              -keystore "$KS_FILE" \
-              -storetype PKCS12 \
-              -storepass "$CI_PASS" \
-              -keypass "$CI_PASS" \
-              -alias deep3run \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=deep3run, OU=MobileAgent, O=Garickbox, C=RU"
-            echo "DEEP2RUN_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEYSTORE_PASS=$CI_PASS" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEY_ALIAS=deep3run" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEY_PASS=$CI_PASS" >> "$GITHUB_ENV"
-          fi
+            echo "::warning::No DEEP3RUN_DEBUG_KEYSTORE_B64 secret; using runner debug signing key (updates will fail signature checks until a stable key is set)."
 
-      - name: Unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Test and assemble release APK (fast, no R8)
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -PfastApk --build-cache --parallel --stacktrace
 
-      - name: Build Signed Release APK
-        run: ./gradlew assembleRelease --no-daemon
-
-      - name: Verify Signature & Prepare APK
+      - name: Stage and verify APK
+        id: apk
         run: |
-          set -e
-          APK="deep3run-build-${{ github.run_number }}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$APK"
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1 || true)
-          if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs "$APK"
-          fi
-          ls -lh "$APK"
-
-      - name: Prepare release notes
-        id: notes
-        run: |
-          APK="deep3run-build-${{ github.run_number }}.apk"
-          SHA=$(sha256sum "$APK" | awk '{print $1}')
-          SIZE=$(du -h "$APK" | awk '{print $1}')
-          PREV_TAG=$(git tag --list 'build-*' --sort=-v:refname | head -n 1 || true)
-          if [ -n "$PREV_TAG" ]; then
-            CHANGES=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (\`%h\`)" -n 20)
-          else
-            CHANGES=$(git log -n 10 --pretty=format:"- %s (\`%h\`)")
-          fi
-          [ -z "$CHANGES" ] && CHANGES="- Сборка \`${{ github.sha }}\`"
-          {
-            echo "body<<EOF_NOTES"
-            echo "## deep3run v3.0.${{ github.run_number }} (\`build-${{ github.run_number }}\`)"
-            echo ""
-            echo "Модульный Android-агент с ядром DeepSeek Harness, фоновыми Termux-задачами, компактификацией контекста, локальным API и миграцией настроек из DeepApk."
-            echo ""
-            echo "### Изменения в сборке"
-            echo "$CHANGES"
-            echo ""
-            echo "| Параметр | Значение |"
-            echo "|---|---|"
-            echo "| APK | \`$APK\` ($SIZE) |"
-            echo "| Версия | \`2.0.${{ github.run_number }}\` (\`versionCode ${{ github.run_number }}\`) |"
-            echo "| Подпись | Новый Release-ключ \`deep3run\` |"
-            echo "| SHA-256 | \`$SHA\` |"
-            echo "EOF_NOTES"
-          } >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/deep3run-build-${{ github.run_number }}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "dist/deep3run-build-${{ github.run_number }}.apk" > dist/signature.txt
+          grep -E "Verified using v2 scheme .*: true" dist/signature.txt
+          "$tools/aapt" dump badging "dist/deep3run-build-${{ github.run_number }}.apk" > dist/badging.txt
+          grep -F "package: name='com.garickbox.deep3run' versionCode='43' versionName='3.1'" dist/badging.txt
 
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: deep3run v3.0.${{ github.run_number }} (build-${{ github.run_number }})
-          body: ${{ steps.notes.outputs.body }}
-          files: deep3run-build-${{ github.run_number }}.apk
+          name: Deep3Run (Aether base) build-${{ github.run_number }}
+          body: |
+            Deep3Run на базе Aether (MIT): интерфейс и модели Aether, фичи deep2run портируются постепенно (см. PORTING_PLAN.md).
+
+            | Параметр | Значение |
+            |---|---|
+            | APK | `deep3run-build-${{ github.run_number }}.apk` |
+            | Версия | `3.1` (`versionCode 43`) |
+            | Подпись | debug-ключ Aether-схемы (`DEEP3RUN_DEBUG_KEYSTORE_B64`, если секрет не задан — временный ключ раннера) |
+          files: dist/deep3run-build-${{ github.run_number }}.apk
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deep3run-apk-build-${{ github.run_number }}
-          path: deep3run-build-${{ github.run_number }}.apk
-          retention-days: 90
-
-      - name: Write APK link to run summary
-        if: always()
-        run: |
-          REPO="${{ github.repository }}"
-          RUN_NUM="${{ github.run_number }}"
-          TAG="build-${RUN_NUM}"
-          APK="deep3run-build-${RUN_NUM}.apk"
-          REL_URL="https://github.com/${REPO}/releases/download/${TAG}/${APK}"
-          REL_PAGE="https://github.com/${REPO}/releases/tag/${TAG}"
-          ART_URL="https://github.com/${REPO}/actions/runs/${{ github.run_id }}#artifacts"
-          {
-            echo "## 📦 deep3run build-${RUN_NUM}"
-            echo ""
-            echo "| Источник | Ссылка |"
-            echo "|---|---|"
-            echo "| 🚀 Release APK (прямая, публичная) | [${APK}](${REL_URL}) |"
-            echo "| 📄 Страница релиза | [build-${RUN_NUM}](${REL_PAGE}) |"
-            echo "| 🗂 Артефакт этого run (нужен логин) | [Artifacts](${ART_URL}) |"
-          } >> $GITHUB_STEP_SUMMARY
+          path: dist/deep3run-build-${{ github.run_number }}.apk
+          retention-days: 30

@@ -1,40 +1,67 @@
-# Gradle
-.gradle/
+# --- Build outputs / local machine ---
 build/
-apk/
+.gradle/
+.cxx/
+.kotlin/
+local.properties
+.env
+.env.*
+!.env.example
+secrets.properties
+keystore.properties
+key.properties
 *.apk
 *.aab
+*.ap_
+captures/
 
-# IDE
+# --- IDE ---
 .idea/
 *.iml
+.vscode/
+.run/
 
-# Local config & secrets
-local.properties
-*.keystore
-!app/debug.keystore
-*.jks
+# --- AI assistant working files ---
+.zcode/
+.zcodeignore
+.claude/
+.agents/
+.codex/
+.codex-attachments/
+.codegraph/
+.cursor/
+/skills/
+graphify-out/
 
-# Logs & temp
-*.log
-build.log
-all_run_*.log
-build-fix-report.txt
-deep_tmp/
+# --- Not part of the published source tree ---
+docs/*
+!docs/configuration/
+!docs/aether.schema.json
+screenshots/
+mock-server.js
+README.full.md
+android-aether-website/
 
-# Backups
-*.backup_*
-*.bak
-
-# Personal / local-only
-RESUME.md
-deepapk_all.sh
-deepapk_go.sh
-check_ci_last.sh
-
-# OS
+# --- OS noise ---
 .DS_Store
 Thumbs.db
 
-# OCR-кэш пользовательских книг (178+ page_*.md)
-.ocr/
+# --- AI assistant working files --- (continued)
+.hermes/
+research/
+
+
+# --- Signing ---
+signing-keys/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*-private.pem
+id_rsa
+id_ed25519
+
+# --- Backend dependencies / local logs ---
+node_modules/
+*.log
