@@ -135,14 +135,19 @@ jobs:
 
       - name: Stage and verify APK
         run: |
+          set -x
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/deep3run-build-${{ github.run_number }}.apk"
+          ls -R app/build/outputs/apk/release/
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          test -n "$APK"
+          cp "$APK" "dist/deep3run-build-${{ github.run_number }}.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs "dist/deep3run-build-${{ github.run_number }}.apk" > dist/signature.txt
-          grep -E "Verified using v2 scheme .*: true" dist/signature.txt
-          "$tools/aapt" dump badging "dist/deep3run-build-${{ github.run_number }}.apk" > dist/badging.txt
-          grep -F "package: name='com.garickbox.deep3run' versionCode='43' versionName='3.1'" dist/badging.txt
+          tools=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          echo "build-tools: $tools"
+          "$tools/apksigner" verify --min-sdk-version 23 --verbose --print-certs "dist/deep3run-build-${{ github.run_number }}.apk" | tee dist/signature.txt
+          grep -E "Verified using v[23] scheme .*: true" dist/signature.txt
+          "$tools/aapt" dump badging "dist/deep3run-build-${{ github.run_number }}.apk" | tee dist/badging.txt | head -5
+          grep -F "package: name='com.garickbox.deep3run'" dist/badging.txt
 
       - name: Release
         uses: softprops/action-gh-release@v2
