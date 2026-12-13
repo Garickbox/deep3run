@@ -68,9 +68,21 @@ android {
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
         buildConfigField("boolean", "PLAY_DISTRIBUTION", (distributionChannel == "play").toString())
         if (hasNdk) {
-            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
+            // deep3run: arm64-only build (modern 64-bit phone) — native code
+            // (llama.cpp/Vulkan/boringssl) compiles once instead of per-ABI.
+            ndk { abiFilters += listOf("arm64-v8a") }
             externalNativeBuild {
-                cmake { arguments += listOf("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON", "-DAETHER_GPU_OUTPUT=${layout.buildDirectory.dir("generated/gpuNative").get().asFile}") }
+                cmake {
+                    val cmakeArgs = mutableListOf(
+                        "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                        "-DAETHER_GPU_OUTPUT=${layout.buildDirectory.dir("generated/gpuNative").get().asFile}",
+                    )
+                    if (providers.gradleProperty("useCcache").isPresent) {
+                        cmakeArgs += "-DCMAKE_C_COMPILER_LAUNCHER=ccache"
+                        cmakeArgs += "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+                    }
+                    arguments += cmakeArgs
+                }
             }
         }
         // Instrumented tests drive the real WebView (screenshots, history,

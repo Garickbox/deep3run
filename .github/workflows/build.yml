@@ -1,9 +1,12 @@
 name: Build deep3run APK
 
-# Deep3Run (Aether-based): tests + release APK on every push to main,
-# published as a GitHub Release named build-<run_number>.
-# Adapted from upstream Aether's ci.yml / install-repair.yml:
-# JDK 21, pinned NDK 27.2, glslc, -PfastApk (no R8), debug-key signing.
+# Deep3Run (Aether-based), tuned for a single modern arm64 phone:
+#  - native code builds for arm64-v8a only (see abiFilters in app/build.gradle.kts)
+#  - C++ build dir (app/.cxx) and ccache are cached across runs, so Kotlin-only
+#    changes do not recompile llama.cpp/Vulkan/boringssl from scratch
+#  - a new push cancels the previous in-progress run (concurrency below)
+#  - unit tests run in a parallel job; the release APK does not wait for them
+# Adapted from upstream Aether's ci.yml / install-repair.yml.
 
 on:
   push:
@@ -13,10 +16,15 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  test:
+    name: Unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,8 +42,78 @@ jobs:
       - name: Install pinned NDK
         run: "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager --install 'ndk;27.2.12479018'"
 
-      - name: Install Vulkan shader compiler
-        run: command -v glslc >/dev/null || (sudo apt-get update && sudo apt-get install -y glslc)
+      - name: Install ccache and Vulkan shader compiler
+        run: sudo apt-get update && sudo apt-get install -y ccache glslc
+
+      - name: Cache native build dir (app/.cxx)
+        uses: actions/cache@v4
+        with:
+          path: app/.cxx
+          key: cxx-arm64-${{ hashFiles('app/src/main/cpp/**', 'app/build.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            cxx-arm64-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-arm64-${{ hashFiles('app/src/main/cpp/**', 'app/build.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            ccache-arm64-
+
+      - name: Unit tests
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: ./gradlew :app:testDebugUnitTest -PuseCcache --build-cache --parallel --stacktrace
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest
+          retention-days: 14
+          if-no-files-found: ignore
+
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+
+      - name: Install pinned NDK
+        run: "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager --install 'ndk;27.2.12479018'"
+
+      - name: Install ccache and Vulkan shader compiler
+        run: sudo apt-get update && sudo apt-get install -y ccache glslc
+
+      - name: Cache native build dir (app/.cxx)
+        uses: actions/cache@v4
+        with:
+          path: app/.cxx
+          key: cxx-arm64-${{ hashFiles('app/src/main/cpp/**', 'app/build.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            cxx-arm64-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-arm64-${{ hashFiles('app/src/main/cpp/**', 'app/build.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            ccache-arm64-
 
       - name: Restore signing key when configured
         env:
@@ -50,11 +128,12 @@ jobs:
             echo "::warning::No DEEP3RUN_DEBUG_KEYSTORE_B64 secret; using runner debug signing key (updates will fail signature checks until a stable key is set)."
           fi
 
-      - name: Test and assemble release APK (fast, no R8)
-        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -PfastApk --build-cache --parallel --stacktrace
+      - name: Assemble release APK (fast, no R8, arm64 only)
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: ./gradlew :app:assembleRelease -PfastApk -PuseCcache --build-cache --parallel --stacktrace
 
       - name: Stage and verify APK
-        id: apk
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/deep3run-build-${{ github.run_number }}.apk"
@@ -71,7 +150,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Deep3Run (Aether base) build-${{ github.run_number }}
           body: |
-            Deep3Run на базе Aether (MIT): интерфейс и модели Aether, фичи deep2run портируются постепенно (см. PORTING_PLAN.md).
+            Deep3Run на базе Aether (MIT): интерфейс и модели Aether, фичи deep2run портируются постепенно (см. PORTING_PLAN.md). Сборка arm64-v8a only.
 
             | Параметр | Значение |
             |---|---|

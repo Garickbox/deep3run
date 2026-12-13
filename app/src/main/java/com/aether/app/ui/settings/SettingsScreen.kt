@@ -2812,8 +2812,8 @@ private fun UpdatesCard(container: AppContainer) {
 // ---------------------------------------------------------------------------
 
 private const val AUTHOR_URL = "https://github.com/aether-aiagent"
-private const val REPO_URL = "https://github.com/aether-aiagent/aether"
-private const val LICENSE_URL = "https://github.com/aether-aiagent/aether/blob/main/LICENSE"
+private const val REPO_URL = "https://github.com/Garickbox/deep3run"
+private const val LICENSE_URL = "https://github.com/Garickbox/deep3run/blob/main/LICENSE"
 
 /** Installed version, shared by the About page and the update card. */
 private fun appVersionLabel(context: Context): String = runCatching {
@@ -2896,7 +2896,7 @@ private fun AboutSection(container: AppContainer) {
                 Icon(Icons.Rounded.Code, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
             },
             title = stringResource(R.string.settings_about_source),
-            subtitle = "github.com/aether-aiagent/aether",
+            subtitle = "github.com/Garickbox/deep3run",
             onClick = { open(REPO_URL) },
             trailing = { ExternalLinkIcon() },
         )

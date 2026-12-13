@@ -20,14 +20,14 @@ SecretRedactor есть родной, поэтому тот порт не пер
 | # | Фича deep2run | Что брать | Куда в Aether | Примечание |
 |---|---|---|---|---|
 | 1 | Генератор ГОСТ `.docx` | `docx/` (3 файла) + `DocxEngine.kt`: OOXML ZIP, SVG, HTML-превью | Инструмент агента / действие с файлом | Самая уникальная фича, в Aether аналога нет |
-| 2 | OCR Tesseract рус/eng + кэш | `attach/OcrEngine.kt`, `OcrCache.kt`, traineddata | Распознавание изображений рядом с ML Kit | В Aether есть ML Kit; добавляем Tesseract + sha-кэш |
-| 3 | SAF-патчи с diff + бэкап/откат | `fs/ProjectFsSafIo.kt`, контроллер подтверждений | Файловые инструменты Aether | У Aether свои diff; переносим семантику бэкапа и отката в один тап |
-| 4 | Импорт скиллов `.deepapk/.deep2run/.deep3run` | `SkillPackage.kt` (форматы v1 всех трёх) | Скиллы Aether | Адаптер импорта в формат скиллов Aether |
-| 5 | GitHub Scout + CI из приложения | `scout/`, `ci/CiPipeline*` | GitHub-инструменты Aether | Предложения-разведчики поверх готового GitHub-стека |
-| 6 | Пул воркеров + сжатие больших логов | `worker/WorkerKeyPool.kt`, summarize в job_output | Ротация ключей/субагенты Aether | Сравнить с `RotatingKeyProvider`, перенести компрессию |
-| 7 | Пресеты и автообучение `<skill_save>` | `PresetStore.kt` | Память/скиллы Aether | Сравнить с ProjectMemory |
-| 8 | Локальный API-сервер | `api/` (LocalAppApi*) | Плагин | Уникальная фича, низший приоритет |
-| 9 | Termux RUN_COMMAND bridge | `TermuxBridge.kt`, `termux/` | Шелл Aether уже есть | Только как fallback, если встроенное Linux-окружение не поднялось |
+| 3 | OCR Tesseract рус/eng + кэш | `attach/OcrEngine.kt`, `OcrCache.kt`, traineddata | Распознавание изображений рядом с ML Kit | В Aether есть ML Kit; добавляем Tesseract + sha-кэш |
+| 4 | SAF-патчи с diff + бэкап/откат | `fs/ProjectFsSafIo.kt`, контроллер подтверждений | Файловые инструменты Aether | У Aether свои diff; переносим семантику бэкапа и отката в один тап |
+| 5 | Импорт скиллов `.deepapk/.deep2run/.deep3run` | `SkillPackage.kt` (форматы v1 всех трёх) | Скиллы Aether | Адаптер импорта в формат скиллов Aether |
+| 6 | GitHub Scout + CI из приложения | `scout/`, `ci/CiPipeline*` | GitHub-инструменты Aether | Предложения-разведчики поверх готового GitHub-стека |
+| 7 | Пул воркеров + сжатие больших логов | `worker/WorkerKeyPool.kt`, summarize в job_output | Ротация ключей/субагенты Aether | Сравнить с `RotatingKeyProvider`, перенести компрессию |
+| 8 | Пресеты и автообучение `<skill_save>` | `PresetStore.kt` | Память/скиллы Aether | Сравнить с ProjectMemory |
+| 9 | Локальный API-сервер | `api/` (LocalAppApi*) | Плагин | Уникальная фича, низший приоритет |
+| 2 | Termux RUN_COMMAND bridge | `TermuxBridge.kt`, `termux/` | Шелл Aether уже есть, но bridge работает без поднятого Linux-env | Приоритет поднят владельцем: сразу после ГОСТ `.docx` |
 | 10 | Мигратор данных DeepApk/deep2run | `migration/DeepApkMigrator.kt` | Room-БД Aether | Отдельный срез в конце |
 
 ## Известные долги ребрендинга

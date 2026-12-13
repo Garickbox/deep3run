@@ -11,7 +11,7 @@ class UpdateInstallPolicyTest {
             assertFalse(UpdateInstallPolicy.succeeded(exit, timed, output))
     }
     @Test fun onlyThisRepositoriesHttpsReleaseAssetsCanBeDownloaded() {
-        assertTrue(UpdateInstallPolicy.trustedAsset("https://github.com/aether-aiagent/aether/releases/download/v3/app.apk"))
+        assertTrue(UpdateInstallPolicy.trustedAsset("https://github.com/Garickbox/deep3run/releases/download/v3/app.apk"))
         for (url in listOf("http://github.com/aether-aiagent/aether/releases/download/a/a.apk", "https://github.com.evil/aether-aiagent/aether/releases/download/a/a.apk", "https://user@github.com/aether-aiagent/aether/releases/download/a/a.apk", "https://github.com/other/app/releases/download/a/a.apk", "https://github.com/Sanuu7/Aether/releases/download/a/a.apk", "file:///tmp/app.apk", "https://github.com/aether-aiagent/aether/releases/download/a/a.apk?token=secret")) assertFalse(url, UpdateInstallPolicy.trustedAsset(url))
     }
     @Test fun packageVersionAndSigningIdentityMustBeCompatibleIncludingValidRotationHistory() {
