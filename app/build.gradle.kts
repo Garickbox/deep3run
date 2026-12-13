@@ -303,9 +303,12 @@ abstract class PrepareGpuRuntime @Inject constructor(private val execOps: ExecOp
     @TaskAction fun prepare() {
         listOf(assetDirectory, packageDirectory, featureDirectory).forEach { it.get().asFile.deleteRecursively(); it.get().asFile.mkdirs() }
         for (abi in listOf("armeabi-v7a", "x86")) {
+            // deep3run arm64-only: ABIs outside abiFilters are not built, skip their stubs.
+            val stubSource = nativeDirectory.file("$abi/libaether_gpu_unavailable.so").get().asFile
+            if (!stubSource.isFile) continue
             val stub = featureDirectory.file("$abi/libaether_gpu_unavailable.so").get().asFile
             stub.parentFile.mkdirs()
-            nativeDirectory.file("$abi/libaether_gpu_unavailable.so").get().asFile.copyTo(stub, overwrite = true)
+            stubSource.copyTo(stub, overwrite = true)
             execOps.exec { commandLine(stripTool.get().asFile, "--strip-unneeded", stub) }.assertNormalExitValue()
         }
         for (abi in listOf("arm64-v8a", "x86_64")) {
@@ -319,6 +322,7 @@ abstract class PrepareGpuRuntime @Inject constructor(private val execOps: ExecOp
                 val pattern = Regex("\"asset\"\\s*:\\s*\"(gpu-$abi-[a-f0-9]{64}\\.so\\.gz)\"")
                 folder.resolve(pattern.findAll(manifest).single().groupValues[1])
             }
+            if (supplied == null && !source.isFile && abi != "arm64-v8a") continue // deep3run arm64-only: skip unbuilt ABIs
             if (supplied == null) {
                 check(source.isFile) { "GPU backend for $abi was not built" }
                 source.copyTo(library, overwrite = true)

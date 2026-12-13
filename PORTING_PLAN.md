@@ -44,3 +44,5 @@ SecretRedactor есть родной, поэтому тот порт не пер
   Aether подписывает release debug-конфигом (`androiddebugkey`).
 - Публикация GPU-runtime пакетов локальных моделей (отдельный upstream-репозиторий)
   в CI не настроена; локальные GGUF-модели могут требовать ручной настройки runtime.
+- Сборка arm64-only: `prepareGpuRuntime` пропускает отсутствующие ABI
+  (armeabi-v7a/x86/x86_64), GPU-манифест генерируется только для arm64-v8a.
