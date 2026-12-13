@@ -247,7 +247,7 @@ internal fun MigrationDialog(onImportedSettings: () -> Unit, onDismiss: () -> Un
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("📦 Миграция DeepApk → deep2run", fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold) },
+        title = { Text("📦 Миграция DeepApk → deep3run", fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(

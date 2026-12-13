@@ -108,7 +108,7 @@ internal object TermuxRunner {
                 withContext(Dispatchers.Main) { onDone(-1, "Пустой скрипт", 0) }
                 return@withContext
             }
-            val pkg = ctx.packageName.ifBlank { "com.garickbox.deep2run" }
+            val pkg = ctx.packageName.ifBlank { "com.garickbox.deep3run" }
             val mediaRoot = File(Environment.getExternalStorageDirectory(), "Android/media/$pkg")
             val jobsDir = File(mediaRoot, "jobs")
             if (!jobsDir.exists() && !jobsDir.mkdirs()) {

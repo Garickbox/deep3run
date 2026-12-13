@@ -1,1 +1,0 @@
-gh run view 49006157072 -R Garickbox/deep2run --log-failed

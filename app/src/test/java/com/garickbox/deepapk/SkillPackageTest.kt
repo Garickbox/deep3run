@@ -15,6 +15,9 @@ class SkillPackageTest {
     @Test fun fmt_not_ext_with_prompt() = assertFalse(skillFormatMatches(mapOf("prompt" to "x"), false)).let { }
     @Test fun fmt_empty() = assertFalse(skillFormatMatches(emptyMap(), false)).let { }
     @Test fun fmt_v1_wins_even_without_prompt() = assertTrue(skillFormatMatches(mapOf("format" to "deepapk-skill-v1"), true)).let { }
+    @Test fun fmt_deep3run_v1() = assertTrue(skillFormatMatches(mapOf("format" to "deep3run-skill-v1"), false)).let { }
+    @Test fun fmt_deep2run_still_accepted() = assertTrue(skillFormatMatches(mapOf("format" to "deep2run-skill-v1"), false)).let { }
+    @Test fun ext_deep3run() = assertTrue(isSkillExtension("my.deep3run")).let { }
 
     @Test fun fields_full() {
         val p = parseSkillFromFields(

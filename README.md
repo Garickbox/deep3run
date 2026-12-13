@@ -1,23 +1,23 @@
-# 🧠 DeepApk
+# 🧠 Deep3Run
 
 **Android-чат с ИИ-агентом, у которого есть руки прямо внутри вашего телефона.**
 
 DeepSeek · Gemini 4 · ProxyAPI · SAF-доступ к проекту · Окно Termux · Навыки `.deepapk` · ГОСТ `.docx`
 
-[![Build](https://github.com/Garickbox/DeepApk/actions/workflows/build.yml/badge.svg)](https://github.com/Garickbox/DeepApk/actions)
-[![Release](https://img.shields.io/github/v/release/Garickbox/DeepApk?include_prereleases&color=2563eb)](https://github.com/Garickbox/DeepApk/releases)
+[![Build](https://github.com/Garickbox/deep3run/actions/workflows/build.yml/badge.svg)](https://github.com/Garickbox/deep3run/actions)
+[![Release](https://img.shields.io/github/v/release/Garickbox/deep3run?include_prereleases&color=2563eb)](https://github.com/Garickbox/deep3run/releases)
 [![minSdk](https://img.shields.io/badge/minSdk-26-16a34a)](https://developer.android.com/about/versions/oreo)
 [![targetSdk](https://img.shields.io/badge/targetSdk-34-16a34a)](https://developer.android.com/about/versions/14)
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9-7c3aed)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack-Compose-2563eb)](https://developer.android.com/jetpack/compose)
 
-[📥 Скачать последний APK](https://github.com/Garickbox/DeepApk/releases/latest) · [📦 Все релизы](https://github.com/Garickbox/DeepApk/releases) · [🐛 Сообщить об ошибке](https://github.com/Garickbox/DeepApk/issues)
+[📥 Скачать последний APK](https://github.com/Garickbox/deep3run/releases/latest) · [📦 Все релизы](https://github.com/Garickbox/deep3run/releases) · [🐛 Сообщить об ошибке](https://github.com/Garickbox/deep3run/issues)
 
 ---
 
 ## ⚡ Зачем это нужно
 
-Обычный мобильный клиент к LLM умеет только переписываться. **DeepApk работает как карманная среда разработки и автоматизации на устройстве** — без ПК, серверов и облачных IDE:
+Обычный мобильный клиент к LLM умеет только переписываться. **Deep3Run работает как карманная среда разработки и автоматизации на устройстве** (база — deep2run; фичи постепенно переносятся из Aether, см. [PORTING_PLAN.md](PORTING_PLAN.md)) — без ПК, серверов и облачных IDE:
 
 - подключается к локальной папке вашего проекта через системный **Android SAF (`DocumentsContract`)**;
 - показывает **unified diff** до записи и меняет файлы **только после вашего нажатия `✅ ОК`** (с бэкапом и откатом в один тап);
@@ -65,14 +65,14 @@ DeepSeek · Gemini 4 · ProxyAPI · SAF-доступ к проекту · Окн
 ## 🚀 Установка и первый запуск
 
 ### Вариант 1 — Готовый APK (рекомендуется)
-1. Откройте [Releases](https://github.com/Garickbox/DeepApk/releases) и скачайте свежий **`DeepApk-build-N.apk`**.
+1. Откройте [Releases](https://github.com/Garickbox/deep3run/releases) и скачайте свежий **`DeepApk-build-N.apk`**.
 2. Разрешите установку из неизвестных источников и установите приложение.
 
 ### Вариант 2 — Сборка из исходников
 Требуется **JDK 17**, **Android SDK (compileSdk / build-tools 34)** и ~4 ГБ RAM:
 
 ```bash
-git clone https://github.com/Garickbox/DeepApk.git
+git clone https://github.com/Garickbox/deep3run.git
 cd DeepApk
 ./gradlew assembleDebug
 ```
@@ -113,6 +113,8 @@ cd DeepApk
 - [x] Единое окно Termux, живой хвост лога и запуск выделенного маркером фрагмента
 - [x] Портативные навыки `.deepapk` и автообучение `<skill_save>`
 - [x] Генератор ГОСТ `.docx` с SVG и HTML-превью
+- [x] Маскировка секретов в выводе Termux/`<job_output>` (порт из Aether, MIT)
+- [ ] Портирование подсистем Aether поверх базы deep2run — см. [PORTING_PLAN.md](PORTING_PLAN.md)
 - [ ] Дальнейшая декомпозиция UI-слоя чата
 - [ ] Поддержка новых провайдеров (Claude, OpenAI)
 - [ ] Локальный RAG-поиск по кодовой базе
@@ -122,5 +124,6 @@ cd DeepApk
 
 ## 📜 Лицензия и обратная связь
 
-- **Релизы:** [github.com/Garickbox/DeepApk/releases](https://github.com/Garickbox/DeepApk/releases)
-- **Вопросы и баги:** [github.com/Garickbox/DeepApk/issues](https://github.com/Garickbox/DeepApk/issues)
+- **Лицензия:** MIT — см. [LICENSE](LICENSE). Отдельные компоненты портированы из Aether (MIT, Copyright (c) 2026 Sanuu7) — см. [NOTICE.md](NOTICE.md)
+- **Релизы:** [github.com/Garickbox/deep3run/releases](https://github.com/Garickbox/deep3run/releases)
+- **Вопросы и баги:** [github.com/Garickbox/deep3run/issues](https://github.com/Garickbox/deep3run/issues)

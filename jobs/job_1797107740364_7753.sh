@@ -1,1 +1,0 @@
-cd /storage/emulated/0/Android/media/com.garickbox.deep2run && pwd && ./gradlew :app:compileDebugKotlin --stacktrace

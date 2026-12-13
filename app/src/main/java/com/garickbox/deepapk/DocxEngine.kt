@@ -231,7 +231,7 @@ object DocxEngine {
         try {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (nm.getNotificationChannel(CH_ID) == null) {
-                nm.createNotificationChannel(NotificationChannel(CH_ID, "Документы deep2run", NotificationManager.IMPORTANCE_DEFAULT))
+                nm.createNotificationChannel(NotificationChannel(CH_ID, "Документы deep3run", NotificationManager.IMPORTANCE_DEFAULT))
             }
             val openIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mime); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)

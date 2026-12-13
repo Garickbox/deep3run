@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         val data = intent?.data
-        if (data != null && data.scheme?.equals("deep2run", ignoreCase = true) == true) {
+        if (data != null && data.scheme?.let { it.equals("deep3run", ignoreCase = true) || it.equals("deep2run", ignoreCase = true) } == true) {
             val host = data.host?.lowercase().orEmpty()
             if (host == "ask" || data.path?.startsWith("/ask") == true) {
                 val prompt = data.getQueryParameter("prompt").orEmpty()

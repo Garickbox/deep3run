@@ -29,9 +29,9 @@ object UpdateChecker {
         .followRedirects(true)
         .build()
 
-    fun check(repo: String = "Garickbox/deep2run"): UpdateInfo? {
+    fun check(repo: String = "Garickbox/deep3run"): UpdateInfo? {
         val cleanRepo = repo.trim().removePrefix("https://github.com/").trim('/')
-            .ifBlank { "Garickbox/deep2run" }
+            .ifBlank { "Garickbox/deep3run" }
         return try {
             val req = Request.Builder()
                 .url("https://api.github.com/repos/$cleanRepo/releases/latest")
@@ -45,7 +45,7 @@ object UpdateChecker {
                 val latestBuild = tag.removePrefix("build-").toIntOrNull() ?: 0
                 val assets = json.optJSONArray("assets") ?: return null
                 var apkUrl = ""
-                var fileName = "deep2run-build-$latestBuild.apk"
+                var fileName = "deep3run-build-$latestBuild.apk"
                 for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
                     val name = a.optString("name", "")
@@ -122,7 +122,7 @@ object UpdateChecker {
         ) {
             Toast.makeText(
                 ctx,
-                "Разрешите установку для deep2run и нажмите «Установить» ещё раз",
+                "Разрешите установку для deep3run и нажмите «Установить» ещё раз",
                 Toast.LENGTH_LONG
             ).show()
             val intent = Intent(

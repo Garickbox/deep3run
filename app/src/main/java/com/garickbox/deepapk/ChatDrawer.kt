@@ -189,7 +189,7 @@ internal fun ChatDrawerSheet(
                             DeepWhaleLogo(sizeDp = 34)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("deep2run · ${BuildConfig.VERSION_NAME}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("deep3run · ${BuildConfig.VERSION_NAME}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 Text(
                                     if (settings.provider == "deepseek" && balanceText.isNotBlank()) "Баланс: $balanceText"
                                     else settings.activeModelLabel(),

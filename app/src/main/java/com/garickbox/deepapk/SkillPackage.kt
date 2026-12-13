@@ -33,11 +33,12 @@ private fun queryUriDisplayName(ctx: Context, uri: Uri): String {
 }
 
 internal fun isSkillExtension(fileName: String): Boolean =
-    fileName.endsWith(".deepapk", ignoreCase = true) || fileName.endsWith(".deep2run", ignoreCase = true)
+    fileName.endsWith(".deepapk", ignoreCase = true) || fileName.endsWith(".deep2run", ignoreCase = true) ||
+        fileName.endsWith(".deep3run", ignoreCase = true)
 
 internal fun skillFormatMatches(fields: Map<String, String>, isDeepExt: Boolean): Boolean {
     val fmt = fields["format"].orEmpty()
-    return fmt == "deepapk-skill-v1" || fmt == "deep2run-skill-v1" || (isDeepExt && fields.containsKey("prompt"))
+    return fmt == "deepapk-skill-v1" || fmt == "deep2run-skill-v1" || fmt == "deep3run-skill-v1" || (isDeepExt && fields.containsKey("prompt"))
 }
 
 internal fun parseSkillFromFields(fields: Map<String, String>, fileName: String): SkillPackage? {
@@ -104,13 +105,13 @@ fun extractIncomingSkill(ctx: Context, intent: Intent?): SkillPackage? {
         }
         else -> null
     }
-    if (uri == null || uri.scheme == "deep2run") return null
+    if (uri == null || uri.scheme?.let { it.equals("deep3run", ignoreCase = true) || it.equals("deep2run", ignoreCase = true) } == true) return null
     return try {
         val name = queryUriDisplayName(ctx, uri)
         val raw = ctx.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
             ?: return null
         if (action == Intent.ACTION_SEND && !isSkillExtension(name) &&
-            !raw.contains("deepapk-skill-v1") && !raw.contains("deep2run-skill-v1")
+            !raw.contains("deepapk-skill-v1") && !raw.contains("deep2run-skill-v1") && !raw.contains("deep3run-skill-v1")
         ) {
             return null
         }
@@ -132,20 +133,33 @@ fun toDeepApkJson(preset: PromptPreset): String {
         .toString(2)
 }
 
+/** deep3run export format; readers must still accept deepapk/deep2run v1 for compat. */
+fun toDeep3RunJson(preset: PromptPreset): String {
+    return JSONObject()
+        .put("format", "deep3run-skill-v1")
+        .put("version", 1)
+        .put("id", preset.id)
+        .put("name", preset.name)
+        .put("emoji", preset.emoji)
+        .put("prompt", preset.prompt)
+        .put("learnedSkill", preset.learnedSkill)
+        .toString(2)
+}
+
 fun sharePresetAsDeepApk(ctx: Context, preset: PromptPreset) {
     try {
         val dir = File(ctx.cacheDir, "skills").apply { mkdirs() }
         val slug = preset.id.lowercase().replace(Regex("[^a-z0-9_]+"), "_").trim('_').ifBlank { "skill" }
-        val outFile = File(dir, "$slug.deepapk")
-        outFile.writeText(toDeepApkJson(preset), Charsets.UTF_8)
+        val outFile = File(dir, "$slug.deep3run")
+        outFile.writeText(toDeep3RunJson(preset), Charsets.UTF_8)
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", outFile)
         val share = Intent(Intent.ACTION_SEND).apply {
             type = "application/octet-stream"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "${preset.emoji} ${preset.name}.deepapk")
+            putExtra(Intent.EXTRA_SUBJECT, "${preset.emoji} ${preset.name}.deep3run")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        ctx.startActivity(Intent.createChooser(share, "Поделиться скиллом .deepapk"))
+        ctx.startActivity(Intent.createChooser(share, "Поделиться скиллом .deep3run"))
     } catch (e: Exception) {
         Toast.makeText(ctx, "Ошибка экспорта: ${e.message}", Toast.LENGTH_SHORT).show()
     }

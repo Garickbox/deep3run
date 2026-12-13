@@ -12,7 +12,7 @@ data class CiConfig(
 
 object CiConfigStore {
     private const val PREF = "deep2run_ci_config"
-    const val SELF_REPO = "Garickbox/deep2run"
+    const val SELF_REPO = "Garickbox/deep3run"
 
     fun load(ctx: Context): CiConfig {
         val p = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -46,7 +46,7 @@ object CiConfigStore {
         val safRepo = detectSafRepo(ctx)
         if (!safRepo.isNullOrBlank()) return safRepo to "SAF .git/config"
         if (cfg.manualRepo.isNotBlank()) return cfg.manualRepo to "настройки CI"
-        return SELF_REPO to "deep2run (по умолч.)"
+        return SELF_REPO to "deep3run (по умолч.)"
     }
 
     fun resolveTermuxDir(ctx: Context): String {

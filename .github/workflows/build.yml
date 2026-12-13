@@ -1,4 +1,4 @@
-name: Build deep2run APK
+name: Build deep3run APK
 
 on:
   push:
@@ -40,30 +40,30 @@ jobs:
           SECRET_KEY_PASS: ${{ secrets.DEEP2RUN_KEY_PASS }}
         run: |
           set -e
-          KS_FILE="${RUNNER_TEMP}/deep2run-release.p12"
+          KS_FILE="${RUNNER_TEMP}/deep3run-release.p12"
           if [ -n "$SECRET_KS_B64" ] && [ -n "$SECRET_KS_PASS" ]; then
-            echo "Using persistent deep2run release keystore from GitHub Secrets"
+            echo "Using persistent deep3run release keystore from GitHub Secrets"
             printf '%s' "$SECRET_KS_B64" | base64 -d > "$KS_FILE"
             echo "DEEP2RUN_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
             echo "DEEP2RUN_KEYSTORE_PASS=$SECRET_KS_PASS" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEY_ALIAS=${SECRET_KEY_ALIAS:-deep2run}" >> "$GITHUB_ENV"
+            echo "DEEP2RUN_KEY_ALIAS=${SECRET_KEY_ALIAS:-deep3run}" >> "$GITHUB_ENV"
             echo "DEEP2RUN_KEY_PASS=${SECRET_KEY_PASS:-$SECRET_KS_PASS}" >> "$GITHUB_ENV"
           else
-            echo "Generating new CI release keystore for deep2run"
-            CI_PASS="deep2run-release-key-v2"
+            echo "Generating new CI release keystore for deep3run"
+            CI_PASS="deep3run-release-key-v2"
             keytool -genkeypair -v \
               -keystore "$KS_FILE" \
               -storetype PKCS12 \
               -storepass "$CI_PASS" \
               -keypass "$CI_PASS" \
-              -alias deep2run \
+              -alias deep3run \
               -keyalg RSA \
               -keysize 2048 \
               -validity 10000 \
-              -dname "CN=deep2run, OU=MobileAgent, O=Garickbox, C=RU"
+              -dname "CN=deep3run, OU=MobileAgent, O=Garickbox, C=RU"
             echo "DEEP2RUN_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
             echo "DEEP2RUN_KEYSTORE_PASS=$CI_PASS" >> "$GITHUB_ENV"
-            echo "DEEP2RUN_KEY_ALIAS=deep2run" >> "$GITHUB_ENV"
+            echo "DEEP2RUN_KEY_ALIAS=deep3run" >> "$GITHUB_ENV"
             echo "DEEP2RUN_KEY_PASS=$CI_PASS" >> "$GITHUB_ENV"
           fi
 
@@ -76,7 +76,7 @@ jobs:
       - name: Verify Signature & Prepare APK
         run: |
           set -e
-          APK="deep2run-build-${{ github.run_number }}.apk"
+          APK="deep3run-build-${{ github.run_number }}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1 || true)
           if [ -n "$APKSIGNER" ]; then
@@ -87,7 +87,7 @@ jobs:
       - name: Prepare release notes
         id: notes
         run: |
-          APK="deep2run-build-${{ github.run_number }}.apk"
+          APK="deep3run-build-${{ github.run_number }}.apk"
           SHA=$(sha256sum "$APK" | awk '{print $1}')
           SIZE=$(du -h "$APK" | awk '{print $1}')
           PREV_TAG=$(git tag --list 'build-*' --sort=-v:refname | head -n 1 || true)
@@ -99,7 +99,7 @@ jobs:
           [ -z "$CHANGES" ] && CHANGES="- Сборка \`${{ github.sha }}\`"
           {
             echo "body<<EOF_NOTES"
-            echo "## deep2run v2.0.${{ github.run_number }} (\`build-${{ github.run_number }}\`)"
+            echo "## deep3run v3.0.${{ github.run_number }} (\`build-${{ github.run_number }}\`)"
             echo ""
             echo "Модульный Android-агент с ядром DeepSeek Harness, фоновыми Termux-задачами, компактификацией контекста, локальным API и миграцией настроек из DeepApk."
             echo ""
@@ -110,7 +110,7 @@ jobs:
             echo "|---|---|"
             echo "| APK | \`$APK\` ($SIZE) |"
             echo "| Версия | \`2.0.${{ github.run_number }}\` (\`versionCode ${{ github.run_number }}\`) |"
-            echo "| Подпись | Новый Release-ключ \`deep2run\` |"
+            echo "| Подпись | Новый Release-ключ \`deep3run\` |"
             echo "| SHA-256 | \`$SHA\` |"
             echo "EOF_NOTES"
           } >> "$GITHUB_OUTPUT"
@@ -119,15 +119,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: deep2run v2.0.${{ github.run_number }} (build-${{ github.run_number }})
+          name: deep3run v3.0.${{ github.run_number }} (build-${{ github.run_number }})
           body: ${{ steps.notes.outputs.body }}
-          files: deep2run-build-${{ github.run_number }}.apk
+          files: deep3run-build-${{ github.run_number }}.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: deep2run-apk-build-${{ github.run_number }}
-          path: deep2run-build-${{ github.run_number }}.apk
+          name: deep3run-apk-build-${{ github.run_number }}
+          path: deep3run-build-${{ github.run_number }}.apk
           retention-days: 90
 
       - name: Write APK link to run summary
@@ -136,12 +136,12 @@ jobs:
           REPO="${{ github.repository }}"
           RUN_NUM="${{ github.run_number }}"
           TAG="build-${RUN_NUM}"
-          APK="deep2run-build-${RUN_NUM}.apk"
+          APK="deep3run-build-${RUN_NUM}.apk"
           REL_URL="https://github.com/${REPO}/releases/download/${TAG}/${APK}"
           REL_PAGE="https://github.com/${REPO}/releases/tag/${TAG}"
           ART_URL="https://github.com/${REPO}/actions/runs/${{ github.run_id }}#artifacts"
           {
-            echo "## 📦 deep2run build-${RUN_NUM}"
+            echo "## 📦 deep3run build-${RUN_NUM}"
             echo ""
             echo "| Источник | Ссылка |"
             echo "|---|---|"

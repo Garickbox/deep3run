@@ -18,12 +18,12 @@ android {
     namespace = "com.garickbox.deepapk"
     compileSdk = 34
     defaultConfig {
-        applicationId = "com.garickbox.deep2run"
+        applicationId = "com.garickbox.deep3run"
         minSdk = 26
         targetSdk = 34
         ndk { abiFilters += listOf("arm64-v8a") }
         versionCode = ((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt())
-        versionName = "2.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+        versionName = "3.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
     signingConfigs {
         if (hasReleaseSigning) {

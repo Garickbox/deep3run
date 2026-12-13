@@ -1,5 +1,7 @@
 package com.garickbox.deepapk
 
+import com.garickbox.deepapk.harness.SecretRedactor
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentUris
@@ -147,13 +149,13 @@ internal object TermuxStorageAndLog {
             }
             val tail = readTailUtf8(file, 24576).takeLast(maxChars - 1600)
             "$head\n… (лог ${len / 1024} КБ, показаны начало и хвост) …\n$tail"
-        }.getOrDefault("")
+        }.getOrDefault("").let { SecretRedactor.redact(it) }
     }
 
     fun escapeSingle(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 
     fun copyToClipboard(ctx: Context, text: String) {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("deep2run", text))
+        cm.setPrimaryClip(ClipData.newPlainText("deep3run", text))
     }
 }

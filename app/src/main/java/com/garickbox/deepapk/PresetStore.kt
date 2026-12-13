@@ -80,7 +80,7 @@ object PresetStore {
             id = "deepapk_dev",
             name = "DeepApk Dev",
             emoji = "🛠",
-            prompt = readSkillAsset(ctx, "deepapk_dev.md", "Инженер разработки DeepApk / deep2run (Termux + SAF)."),
+            prompt = readSkillAsset(ctx, "deepapk_dev.md", "Инженер разработки Deep3Run (Termux + SAF)."),
             isBuiltIn = true
         ),
         PromptPreset(

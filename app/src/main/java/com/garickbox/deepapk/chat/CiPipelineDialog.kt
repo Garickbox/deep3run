@@ -102,7 +102,7 @@ internal fun CiPipelineDialog(
                             CiConfigStore.save(ctx, cfg.copy(manualRepo = activeRepoInput, termuxDir = termuxDir, githubToken = patInput))
                             refreshRuns()
                         },
-                        label = { Text("🛠 Себя (deep2run)", fontSize = 11.5.sp) }
+                        label = { Text("🛠 Себя (deep3run)", fontSize = 11.5.sp) }
                     )
                     CiConfigStore.detectSafRepo(ctx)?.let { saf ->
                         FilterChip(

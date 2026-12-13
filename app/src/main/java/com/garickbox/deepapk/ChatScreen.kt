@@ -123,7 +123,7 @@ fun ChatScreen(
         incomingDeepLink?.let { dl ->
             if (dl.presetId.isNotBlank() && presets.any { it.id == dl.presetId }) setChatPreset(dl.presetId)
             if (dl.prompt.isNotBlank()) input = dl.prompt
-            Toast.makeText(ctx, "Запрос загружен из deep2run://", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "Запрос загружен из deep3run://", Toast.LENGTH_SHORT).show()
             onConsumeDeepLink()
         }
     }

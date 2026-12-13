@@ -36,7 +36,7 @@ object LocalAppApiRouter {
             return okJson(
                 JSONObject()
                     .put("ok", true)
-                    .put("app", "deep2run")
+                    .put("app", "deep3run")
                     .put("version", BuildConfig.VERSION_NAME)
                     .put("build", BuildConfig.VERSION_CODE)
             )

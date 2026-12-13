@@ -1,1 +1,0 @@
-echo "=== test ===" ; date ; pwd ; uname -a ; echo TERMUX_OK

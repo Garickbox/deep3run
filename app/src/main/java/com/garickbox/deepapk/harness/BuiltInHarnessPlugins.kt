@@ -48,7 +48,7 @@ internal object AsyncJobsPlugin : AgentPlugin {
             if (rec == null) {
                 out.add("[JOB $id] не найдена")
             } else {
-                val rawOutput = rec.tailOutput.ifBlank { "(пока пусто)" }
+                val rawOutput = SecretRedactor.redact(rec.tailOutput).ifBlank { "(пока пусто)" }
                 val compressed = if (rawOutput.length > 3200 && WorkerKeyPool.loadConfig(ctx).autoCompressLargeLogs) {
                     val wk = WorkerClient.summarizeLargePayload(ctx, "job $id ${rec.cmd.take(40)}", rawOutput, "Оставить только ошибки, предупреждения и финальный результат")
                     if (wk.ok) "[Сводка Субподрядчика (${wk.usedKeyLabel})]\n${wk.text}" else rawOutput

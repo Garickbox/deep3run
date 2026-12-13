@@ -59,7 +59,7 @@ object GitHubScoutClient {
         val b = Request.Builder()
             .url(url)
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "deep2run-scout")
+            .header("User-Agent", "deep3run-scout")
         if (token.isNotBlank()) b.header("Authorization", "Bearer ${token.trim()}")
         return b.build()
     }
