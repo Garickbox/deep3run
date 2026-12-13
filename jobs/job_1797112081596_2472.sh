@@ -1,0 +1,1 @@
+tar -czf /storage/emulated/0/Download/deep2run_backup_$(date +%s).tar.gz -C /storage/emulated/0/Android/media/com.garickbox.deep2run . 2>/dev/null || tar -czf /storage/emulated/0/Download/deep2run_backup.tar.gz .
