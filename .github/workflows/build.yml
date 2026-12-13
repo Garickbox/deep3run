@@ -48,6 +48,7 @@ jobs:
             echo "Using persistent deep3run debug keystore from GitHub Secrets"
           else
             echo "::warning::No DEEP3RUN_DEBUG_KEYSTORE_B64 secret; using runner debug signing key (updates will fail signature checks until a stable key is set)."
+          fi
 
       - name: Test and assemble release APK (fast, no R8)
         run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -PfastApk --build-cache --parallel --stacktrace
